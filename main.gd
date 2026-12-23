@@ -37,6 +37,12 @@ var shake := 0.0
 # Ink blots: [start x, y, left limit, right limit]
 var spawns := [[1950.0, 504.0, 1800.0, 2170.0], [4900.0, 584.0, 4780.0, 5040.0], [5600.0, 44.0, 5450.0, 5720.0]]
 var blots: Array = []
+# Spitters stand still and shoot ink at your body; your line blocks the shots
+var spitters := [Vector2(2750, 504), Vector2(6200, 44)]
+var shots: Array = []
+const SPIT_EVERY := 1.6
+const SPIT_SPEED := 260.0
+const SPIT_RANGE := 500.0
 # Cut the rope with your return path to open the gate
 const GATE := Rect2(5070, 270, 30, 330)
 const ROPE_TOP := Vector2(4950, 270)
@@ -95,6 +101,7 @@ func _physics_process(delta: float) -> void:
 	camera.position = camera.position.lerp(target, 1.0 - exp(-FOLLOW_SPEED * delta))
 
 	update_blots(delta)
+	update_shots(delta)
 	shake = move_toward(shake, 0.0, 30.0 * delta)
 	camera.offset = Vector2(randf_range(-shake, shake), randf_range(-shake, shake))
 	queue_redraw()
@@ -109,10 +116,16 @@ func reset_blots() -> void:
 	blots.clear()
 	for s in spawns:
 		blots.append({"pos": Vector2(s[0], s[1]), "min": s[2], "max": s[3], "dir": 1.0, "alive": true})
+	shots.clear()
+	for pos in spitters:
+		blots.append({"pos": pos, "min": pos.x, "max": pos.x, "dir": -1.0, "alive": true, "spit": SPIT_EVERY})
 
 func update_blots(delta: float) -> void:
 	for b in blots:
 		if not b.alive:
+			continue
+		if b.has("spit"):
+			update_spitter(b, delta)
 			continue
 		var body = player.marker   # null when you are not a spirit
 		var speed := BLOT_SPEED
@@ -125,6 +138,36 @@ func update_blots(delta: float) -> void:
 		# only the body can be hurt, the spirit passes through
 		var hurt: Vector2 = player.position if body == null else body
 		if not player.returning and absf(hurt.x - b.pos.x) < 28 and absf(hurt.y - b.pos.y) < 34:
+			player.die()
+			return
+
+func body_position() -> Vector2:
+	return player.position if player.marker == null else player.marker
+
+func update_spitter(b: Dictionary, delta: float) -> void:
+	var aim := body_position() - (b.pos as Vector2)
+	if aim.length() > SPIT_RANGE:
+		b.spit = SPIT_EVERY
+		return
+	b.dir = signf(aim.x)
+	b.spit -= delta
+	if b.spit <= 0:
+		b.spit = SPIT_EVERY
+		shots.append({"pos": b.pos, "vel": aim.normalized() * SPIT_SPEED, "life": 3.0})
+
+func update_shots(delta: float) -> void:
+	for s in shots.duplicate():
+		var old: Vector2 = s.pos
+		s.pos += s.vel * delta
+		s.life -= delta
+		var blocked: bool = s.life <= 0 or (not rope_cut and GATE.has_point(s.pos))
+		for r in platforms:
+			blocked = blocked or r.has_point(s.pos)
+		if is_instance_valid(player.line):
+			blocked = blocked or Geometry2D.segment_intersects_segment(old, s.pos, player.line_a, player.line_b) != null
+		if blocked:
+			shots.erase(s)
+		elif not player.returning and body_position().distance_to(s.pos) < 22:
 			player.die()
 			return
 
@@ -170,4 +213,11 @@ func _draw() -> void:
 		draw_line(ROPE_TOP, GATE.position + Vector2(15, 0), INK, 3.0)
 		draw_rect(GATE, Color(INK, 0.25))
 		draw_rect(GATE, INK, false, 4.0)
+	for s in shots:
+		draw_circle(s.pos, 7, INK)
+	for b in blots:
+		if b.alive and b.has("spit"):   # spikes mark a spitter
+			for i in 6:
+				draw_line(b.pos, b.pos + Vector2.from_angle(i * TAU / 6) * 25, INK, 3.0)
+			draw_circle(b.pos + Vector2(b.dir * 6, -4), 4, Color(0.85, 0.25, 0.3))
 	draw_rect(goal, Color(0.85, 0.25, 0.3))

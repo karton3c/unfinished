@@ -1,7 +1,47 @@
 # Unfinished
 
-Run from this folder:
+A 2D action platformer set inside an anime that nobody finished drawing. Early prototype made with Godot 4.
 
+## The idea
+You are the heroine of an unfinished anime. Parts of the world are only sketches and it is slowly being erased. You want to know why the author stopped drawing.
+
+## Core mechanic: keyframes
+1. Press **K**: your body stays where it is and you continue as a spirit.
+2. Move or jump somewhere else.
+3. Press **K** again: you snap back to your body, and the path becomes an ink line.
+
+The line:
+- is a platform you can stand and jump on (it fades after 4 seconds),
+- cuts enemies and ropes on the way back,
+- blocks ink shots.
+
+The catch: monsters can still hurt your body while you are away. The spirit cannot be hurt by them. You get one return until you touch solid ground again.
+
+## World
+- **Walking blot:** patrols, and rushes to your body when you leave it.
+- **Spitter:** shoots ink at your body.
+- **Rope gate:** cut the rope with your return path to open it.
+- **Checkpoints:** flags where you come back after dying or falling.
+
+## Controls
+| Key | Action |
+| --- | --- |
+| A / D | move |
+| Space | jump (hold for higher) |
+| K | keyframe |
+| R | restart |
+
+## Run
     flatpak run org.godotengine.Godot --path .
 
-Controls: A/D move, Space jump, K keyframe, R restart.
+(or `godot --path .` if you have Godot 4 on your PATH)
+
+## Code
+- `player.gd`: movement, keyframe, ink line
+- `main.gd`: level, camera, enemies, gate
+
+## Planned
+- puzzle rooms and a bigger connected world
+- eraser zones
+- first boss: a knight being redrawn mid-fight
+- character art, animation, color returning to the world, music
