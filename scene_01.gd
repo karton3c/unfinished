@@ -1,5 +1,7 @@
 # Scene 01: The Missing Scene. Change numbers here to edit the level.
+const TITLE := "SCENE 01\nThe Missing Scene"
 const END_X := 12000.0
+const END_AT := 11880.0
 const START := Vector2(100, 560)
 
 # Rect2(x, y, width, height)
@@ -32,7 +34,7 @@ const GATES := [
 	{"rect": Rect2(10300, 270, 30, 330), "top": Vector2(10180, 270), "bottom": Vector2(10180, 490)},
 ]
 const BURST_PICKUP := Vector2(11480, 560)
-const PAINT_DOOR := Rect2(11730, 270, 40, 330)
+const PAINT_DOORS := [Rect2(11730, 270, 40, 330)]
 const NOTES := [
 	[Vector2(11330, 480), "I spilled all my red here."],
 	[Vector2(150, 420), "SCENE 01"],

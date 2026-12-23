@@ -33,6 +33,7 @@ The catch: monsters can still hurt your body while you are away. The spirit cann
 | K | keyframe |
 | L (hold) | paint burst, unlocked near the end of Scene 01 |
 | R | restart |
+| 1 / 2 | jump to Scene 01 / 02 (testing) |
 
 ## Run
     flatpak run org.godotengine.Godot --path .

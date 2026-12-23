@@ -2,7 +2,8 @@ extends Node2D
 # Level building, camera, enemies and gates.
 
 const Player := preload("res://player.gd")
-const Level := preload("res://scene_01.gd")
+static var scene := 1    # kept when the game reloads
+var Level = load("res://scene_0%d.gd" % scene)
 const INK := Color(0.1, 0.1, 0.12)
 const RED := Color(0.85, 0.25, 0.3)
 const LOOK_AHEAD := 80.0
@@ -23,20 +24,22 @@ var shots: Array = []
 var gates: Array = []     # gate bodies, null once opened
 var look := 0.0
 var shake := 0.0
-var paint_door: StaticBody2D   # null once blown up
+var doors: Array = []   # paint door bodies, null once blown up
 
 func _ready() -> void:
 	for r in Level.PLATFORMS:
 		add_block(r).add_to_group("ground")
 	for g in Level.GATES:
 		gates.append(add_block(g.rect))
-	paint_door = add_block(Level.PAINT_DOOR)
+	for d in Level.PAINT_DOORS:
+		doors.append(add_block(d))
 	player = Player.new()
 	player.spawn = Level.START
 	player.position = Level.START
 	add_child(player)
 	player.cut.connect(on_cut)
 	player.died.connect(reset_blots)
+	player.has_burst = scene > 1
 	player.burst.connect(on_burst)
 	reset_blots()
 
@@ -54,7 +57,7 @@ func _ready() -> void:
 		hud.add_child(l)
 	label.position = Vector2(20, 16)
 	label.text = "A/D - move   Space - jump   K - keyframe   R - restart"
-	title.text = "SCENE 01\nThe Missing Scene"
+	title.text = Level.TITLE
 	title.add_theme_font_size_override("font_size", 56)
 	title.position = Vector2(380, 160)
 	title.create_tween().tween_property(title, "modulate:a", 0.0, 1.5).set_delay(2.0)
@@ -78,6 +81,20 @@ func reset_blots() -> void:
 	for c in Level.CHASERS:
 		blots.append({"pos": Vector2(c[0], c[1]), "home": Vector2(c[0], c[1]), "from": c[2], "to": c[3], "dir": -1.0, "alive": true, "spit": SPIT_EVERY})
 
+# Enter: next scene after the end. Keys 1 / 2: jump to a scene (for testing)
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not event.pressed or event.echo:
+		return
+	var next := 0
+	if event.physical_keycode == KEY_1:
+		next = 1
+	elif event.physical_keycode == KEY_2 or (event.physical_keycode == KEY_ENTER and scene == 1 and player.position.x > Level.END_AT):
+		next = 2
+	if next > 0:
+		scene = next
+		Engine.time_scale = 1.0
+		get_tree().reload_current_scene.call_deferred()
+
 func body_position() -> Vector2:
 	return player.position if player.marker == null else player.marker
 
@@ -94,8 +111,8 @@ func _physics_process(delta: float) -> void:
 	if not player.has_burst and player.position.x > Level.BURST_PICKUP.x - 20:
 		player.has_burst = true
 		label.text = "New: hold L to burst with paint"
-	if player.position.x > 11880:
-		title.text = "END OF SCENE 01\nPress R to play again"
+	if player.position.x > Level.END_AT:
+		title.text = "END OF SCENE 0%d\n%s" % [scene, "Press Enter to continue" if scene == 1 else "To be drawn..."]
 		title.modulate.a = 1.0
 	queue_redraw()
 
@@ -168,25 +185,28 @@ func on_burst(at: Vector2) -> void:
 			else:
 				b.alive = false
 	shots.clear()
-	if paint_door != null and Level.PAINT_DOOR.get_center().distance_to(at) < 230:
-		paint_door.queue_free()
-		paint_door = null
+	for i in doors.size():
+		if doors[i] != null and Level.PAINT_DOORS[i].get_center().distance_to(at) < 230:
+			doors[i].queue_free()
+			doors[i] = null
 	shake = 9.0
 
 func _draw() -> void:
-	var door: Rect2 = Level.PAINT_DOOR
-	if paint_door != null:
-		draw_rect(door, RED)
-	else:
-		for i in 14:
-			draw_circle(door.get_center() + Vector2.from_angle(i * 2.4) * (20 + i * 9), 18 - i, Color(RED, 0.6))
+	for n in doors.size():
+		var door: Rect2 = Level.PAINT_DOORS[n]
+		if doors[n] != null:
+			draw_rect(door, RED)
+		else:
+			for i in 14:
+				draw_circle(door.get_center() + Vector2.from_angle(i * 2.4) * (20 + i * 9), 18 - i, Color(RED, 0.6))
 	if not player.has_burst:
 		draw_circle(Level.BURST_PICKUP, 16, RED)
-	# colored classroom fading into blank paper
-	draw_rect(Rect2(0, 200, 700, 400), Color(0.55, 0.75, 0.85, 0.5))
-	draw_rect(Rect2(150, 260, 320, 150), Color(0.2, 0.4, 0.3))
-	for i in 3:
-		draw_rect(Rect2(180 + i * 160, 545, 80, 55), Color(0.7, 0.45, 0.25))
+	if scene == 1:
+		# colored classroom fading into blank paper
+		draw_rect(Rect2(0, 200, 700, 400), Color(0.55, 0.75, 0.85, 0.5))
+		draw_rect(Rect2(150, 260, 320, 150), Color(0.2, 0.4, 0.3))
+		for i in 3:
+			draw_rect(Rect2(180 + i * 160, 545, 80, 55), Color(0.7, 0.45, 0.25))
 	for i in 11:   # faceless figures and unfinished posters
 		var x := 1100.0 + i * 1000.0
 		draw_circle(Vector2(x, 430), 22, Color(INK, 0.1))
