@@ -10,6 +10,8 @@ You are the heroine of an unfinished anime. Parts of the world are only sketches
 2. Move or jump somewhere else.
 3. Press **K** again: you snap back to your body, and the path becomes an ink line.
 
+The spirit can only go so far from the body, so the line has a maximum length.
+
 The line:
 - is a platform you can stand and jump on (it fades after 4 seconds),
 - cuts enemies and ropes on the way back,
@@ -19,7 +21,7 @@ The catch: monsters can still hurt your body while you are away. The spirit cann
 
 ## World
 - **Walking blot:** patrols, and rushes to your body when you leave it.
-- **Spitter:** shoots ink at your body.
+- **Chaser:** cannot be killed. It follows your body and shoots ink, so run.
 - **Rope gate:** cut the rope with your return path to open it.
 - **Checkpoints:** flags where you come back after dying or falling.
 
@@ -29,6 +31,7 @@ The catch: monsters can still hurt your body while you are away. The spirit cann
 | A / D | move |
 | Space | jump (hold for higher) |
 | K | keyframe |
+| L (hold) | paint burst, unlocked near the end of Scene 01 |
 | R | restart |
 
 ## Run
@@ -38,7 +41,8 @@ The catch: monsters can still hurt your body while you are away. The spirit cann
 
 ## Code
 - `player.gd`: movement, keyframe, ink line
-- `main.gd`: level, camera, enemies, gate
+- `scene_01.gd`: layout of Scene 01
+- `main.gd`: camera, enemies, gates
 
 ## Planned
 - puzzle rooms and a bigger connected world

@@ -3,6 +3,11 @@ extends CharacterBody2D
 
 signal cut(from: Vector2, to: Vector2)
 signal died
+signal burst(at: Vector2)
+
+const CHARGE_TIME := 1.2    # how long to hold L
+var has_burst := false
+var charge := 0.0
 
 const SPEED := 330.0
 const ACCEL := 2800.0
@@ -13,6 +18,7 @@ const COYOTE := 0.1
 const BUFFER := 0.12
 const LINE_TIME := 4.0
 const HALF := Vector2(0, 24)
+const MAX_LINE := 350.0   # how far the spirit can go from the body
 const STEP_UP := 18.0
 
 var spawn := Vector2.ZERO
@@ -105,6 +111,16 @@ func _physics_process(delta: float) -> void:
 	if returning:
 		return
 	var dir := float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A))
+	# hold L on the ground to charge; you cannot move while charging
+	if has_burst and marker == null and is_on_floor() and Input.is_physical_key_pressed(KEY_L):
+		dir = 0.0
+		buffer = 0.0
+		var before := charge
+		charge += delta
+		if before < CHARGE_TIME and charge >= CHARGE_TIME:
+			burst.emit(position)
+	else:
+		charge = 0.0
 	velocity.x = move_toward(velocity.x, dir * SPEED, ACCEL * delta)
 	velocity.y += (GRAVITY if velocity.y < 0 else FALL_GRAVITY) * delta
 	coyote = COYOTE if is_on_floor() else coyote - delta
@@ -114,6 +130,10 @@ func _physics_process(delta: float) -> void:
 		buffer = 0.0
 		coyote = 0.0
 	move_and_slide()
+	if marker != null and position.distance_to(marker) > MAX_LINE:
+		var out: Vector2 = (position - marker).normalized()
+		position = marker + out * MAX_LINE
+		velocity -= out * maxf(velocity.dot(out), 0.0)
 	step_onto_line()
 	for i in get_slide_collision_count():
 		var c := get_slide_collision(i)
@@ -154,10 +174,14 @@ func die() -> void:
 	died.emit()
 
 func _draw() -> void:
+	if charge > 0 and charge < CHARGE_TIME:
+		draw_circle(Vector2.ZERO, 170.0 * charge / CHARGE_TIME, Color(0.85, 0.25, 0.3, 0.25))
 	var ink := Color(0.1, 0.1, 0.12)
 	if marker == null:
 		draw_body(Vector2.ZERO, ink)
 	else:
+		var far: float = position.distance_to(marker) / MAX_LINE
+		draw_line(marker - position, Vector2.ZERO, Color(0.85, 0.25, 0.3, far), 2.0)   # redder near the limit
 		draw_body(marker - position, ink)
 		draw_body(Vector2.ZERO, Color(0.45, 0.45, 0.5, 0.45))
 
