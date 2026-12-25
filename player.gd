@@ -6,7 +6,10 @@ signal died
 signal burst(at: Vector2)
 
 const CHARGE_TIME := 1.2    # how long to hold L
+const CHARGE_SLOW := 0.35   # speed while charging
 var has_burst := false
+var sprite: Texture2D      # sprites/heroine.png, if you draw one (16x24 px)
+var facing := 1.0
 var charge := 0.0
 
 const SPEED := 330.0
@@ -32,6 +35,10 @@ var line_a := Vector2.ZERO
 var line_b := Vector2.ZERO
 
 func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST   # sharp pixels
+	if FileAccess.file_exists("res://sprites/heroine.png"):
+		var image := Image.load_from_file(ProjectSettings.globalize_path("res://sprites/heroine.png"))
+		sprite = ImageTexture.create_from_image(image)
 	floor_max_angle = deg_to_rad(55)
 	var col := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
@@ -111,9 +118,9 @@ func _physics_process(delta: float) -> void:
 	if returning:
 		return
 	var dir := float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A))
-	# hold L on the ground to charge; you cannot move while charging
+	# hold L on the ground to charge; you move slowly and cannot jump
 	if has_burst and marker == null and is_on_floor() and Input.is_physical_key_pressed(KEY_L):
-		dir = 0.0
+		dir *= CHARGE_SLOW
 		buffer = 0.0
 		var before := charge
 		charge += delta
@@ -121,6 +128,8 @@ func _physics_process(delta: float) -> void:
 			burst.emit(position)
 	else:
 		charge = 0.0
+	if dir != 0:
+		facing = dir
 	velocity.x = move_toward(velocity.x, dir * SPEED, ACCEL * delta)
 	velocity.y += (GRAVITY if velocity.y < 0 else FALL_GRAVITY) * delta
 	coyote = COYOTE if is_on_floor() else coyote - delta
@@ -186,5 +195,11 @@ func _draw() -> void:
 		draw_body(Vector2.ZERO, Color(0.45, 0.45, 0.5, 0.45))
 
 func draw_body(at: Vector2, color: Color) -> void:
+	if sprite != null:   # drawn facing right, mirrored when going left
+		draw_set_transform(at, 0.0, Vector2(facing, 1))
+		var tint := Color(1, 1, 1, color.a)
+		draw_texture_rect(sprite, Rect2(-16, -24, 32, 48), false, tint)
+		draw_set_transform(Vector2.ZERO)
+		return
 	draw_rect(Rect2(at + Vector2(-14, -8), Vector2(28, 32)), color, false, 3.0)
 	draw_circle(at + Vector2(0, -16), 11, color)

@@ -135,13 +135,28 @@ func update_blots(delta: float) -> void:
 			if body != null and absf(body.y - b.pos.y) < 90 and absf(body.x - b.pos.x) < 450:
 				b.dir = signf(body.x - b.pos.x)
 				speed = HUNT_SPEED
+			var old_x: float = b.pos.x
 			b.pos.x = clampf(b.pos.x + b.dir * speed * delta, b.min, b.max)
+			if line_blocks(b.pos, old_x, b.dir):
+				b.pos.x = old_x
+				b.dir = -b.dir
 			if speed == BLOT_SPEED and (b.pos.x <= b.min or b.pos.x >= b.max):
 				b.dir = 1.0 if b.pos.x <= b.min else -1.0
 		var hurt := body_position()
 		if not player.returning and absf(hurt.x - b.pos.x) < 28 and absf(hurt.y - b.pos.y) < 34:
 			player.die()
 			return
+
+# The ink line stops walking blots (a line lying on the floor does not)
+func line_blocks(pos: Vector2, old_x: float, dir: float) -> bool:
+	if not is_instance_valid(player.line):
+		return false
+	for h in [6.0, -14.0]:
+		var from := Vector2(old_x, pos.y + h)
+		var to := Vector2(pos.x + dir * 16.0, pos.y + h)
+		if Geometry2D.segment_intersects_segment(from, to, player.line_a, player.line_b) != null:
+			return true
+	return false
 
 func update_shots(delta: float) -> void:
 	for s in shots.duplicate():
@@ -202,16 +217,23 @@ func _draw() -> void:
 	if not player.has_burst:
 		draw_circle(Level.BURST_PICKUP, 16, RED)
 	if scene == 1:
-		# colored classroom fading into blank paper
-		draw_rect(Rect2(0, 200, 700, 400), Color(0.55, 0.75, 0.85, 0.5))
-		draw_rect(Rect2(150, 260, 320, 150), Color(0.2, 0.4, 0.3))
-		for i in 3:
-			draw_rect(Rect2(180 + i * 160, 545, 80, 55), Color(0.7, 0.45, 0.25))
-	for i in 11:   # faceless figures and unfinished posters
-		var x := 1100.0 + i * 1000.0
-		draw_circle(Vector2(x, 430), 22, Color(INK, 0.1))
-		draw_rect(Rect2(x - 22, 455, 44, 90), Color(INK, 0.1))
-		draw_rect(Rect2(x + 300, 250, 90, 120), Color(INK, 0.2), false, 2.0)
+		# her bedroom in color: wall, window, bed, desk
+		draw_rect(Rect2(0, 200, 800, 400), Color(0.72, 0.66, 0.85, 0.5))
+		draw_rect(Rect2(260, 260, 180, 140), Color(0.6, 0.8, 0.95))
+		draw_rect(Rect2(260, 260, 180, 140), INK, false, 4.0)
+		draw_line(Vector2(350, 260), Vector2(350, 400), INK, 3.0)
+		draw_rect(Rect2(20, 550, 190, 50), Color(0.55, 0.45, 0.7))
+		draw_rect(Rect2(30, 530, 60, 20), Color.WHITE)
+		draw_rect(Rect2(600, 520, 150, 12), Color(0.6, 0.4, 0.25))
+		draw_line(Vector2(610, 530), Vector2(610, 600), INK, 4.0)
+		draw_line(Vector2(740, 530), Vector2(740, 600), INK, 4.0)
+	# sketched furniture: picture frames, lamps and shelves
+	for i in int(Level.END_X / 800):
+		var x := 1100.0 + i * 800.0
+		draw_rect(Rect2(x, 300, 80, 100), Color(INK, 0.2), false, 2.0)
+		draw_line(Vector2(x + 250, 150), Vector2(x + 250, 250), Color(INK, 0.2), 2.0)
+		draw_circle(Vector2(x + 250, 265), 18, Color(INK, 0.12))
+		draw_rect(Rect2(x + 420, 440, 130, 10), Color(INK, 0.2))
 	for r in Level.PLATFORMS:
 		draw_rect(r, Color(INK, 0.08))
 		draw_rect(r, INK, false, 3.0)
