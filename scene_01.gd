@@ -1,5 +1,5 @@
 # Scene 01: The Missing Scene. Change numbers here to edit the level.
-const TITLE := "SCENE 01\nThe Missing Scene"
+const TITLE := "SCENE 01\nThe House"
 const END_X := 12000.0
 const END_AT := 11880.0
 const START := Vector2(100, 560)
@@ -7,7 +7,7 @@ const START := Vector2(100, 560)
 # Rect2(x, y, width, height)
 const PLATFORMS := [
 	Rect2(-20, -900, 20, 1800), Rect2(12000, -900, 20, 1800),
-	Rect2(0, 600, 900, 300),        # classroom
+	Rect2(0, 600, 900, 300),        # bedroom
 	Rect2(1200, 600, 2400, 300),    # corridor: blot, door
 	Rect2(2600, 240, 300, 30),      # door frame
 	Rect2(3700, 520, 200, 30), Rect2(4050, 440, 200, 30),   # climb
@@ -36,14 +36,15 @@ const GATES := [
 const BURST_PICKUP := Vector2(11480, 560)
 const PAINT_DOORS := [Rect2(11730, 270, 40, 330)]
 const NOTES := [
-	[Vector2(11330, 480), "I spilled all my red here."],
-	[Vector2(150, 420), "SCENE 01"],
+	[Vector2(150, 420), "Her room. I drew it first."],
 	[Vector2(520, 470), "I leave myself here... then I come back. (K, K)"],
-	[Vector2(1450, 430), "I'll redraw this blot later. It bites bodies."],
-	[Vector2(2250, 380), "I tied this door shut. Only a cut opens it."],
-	[Vector2(4450, 180), "I hid something up there."],
+	[Vector2(1450, 430), "Hallway. I'll redraw this blot on the weekend."],
+	[Vector2(2250, 380), "I tied the kitchen door shut. Only a cut opens it."],
+	[Vector2(4400, 200), "Stairs to the attic. Finish after the test."],
 	[Vector2(4700, 30), "I can't draw her ending."],
 	[Vector2(6150, 450), "I can't erase that thing. Run."],
 	[Vector2(7000, 430), "I never finished this floor."],
+	[Vector2(9100, 450), "Too much homework. Tomorrow."],
+	[Vector2(11330, 480), "I spilled all my red here."],
 	[Vector2(11800, 200), "END OF SCENE 01"],
 ]

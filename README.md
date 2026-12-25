@@ -1,6 +1,6 @@
 # Unfinished
 
-A 2D action platformer set inside an anime that nobody finished drawing. Early prototype made with Godot 4.
+A 2D action platformer set inside an anime that nobody finished drawing, in a house made of sketches. Early prototype made with Godot 4.
 
 ## The idea
 You are the heroine of an unfinished anime. Parts of the world are only sketches and it is slowly being erased. You want to know why the author stopped drawing.

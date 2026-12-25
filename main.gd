@@ -88,6 +88,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var next := 0
 	if event.physical_keycode == KEY_1:
 		next = 1
+	elif event.physical_keycode == KEY_3:
+		next = 3
 	elif event.physical_keycode == KEY_2 or (event.physical_keycode == KEY_ENTER and scene == 1 and player.position.x > Level.END_AT):
 		next = 2
 	if next > 0:

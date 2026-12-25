@@ -1,4 +1,4 @@
-# Scene 02: The Art Room
+# Scene 02: The Living Room
 const TITLE := "SCENE 02\nThe Art Room"
 const END_X := 7000.0
 const END_AT := 6800.0
