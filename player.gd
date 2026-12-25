@@ -25,6 +25,7 @@ const MAX_LINE := 350.0   # how far the spirit can go from the body
 const STEP_UP := 18.0
 
 var spawn := Vector2.ZERO
+var kill_y := 900.0
 var coyote := 0.0
 var buffer := 0.0
 var marker = null
@@ -148,7 +149,7 @@ func _physics_process(delta: float) -> void:
 		var c := get_slide_collision(i)
 		if c.get_normal().y < -0.7 and c.get_collider().is_in_group("ground"):
 			can_return = true
-	if position.y > 900:
+	if position.y > kill_y:
 		die()
 
 

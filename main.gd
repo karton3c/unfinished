@@ -3,7 +3,8 @@ extends Node2D
 
 const Player := preload("res://player.gd")
 static var scene := 1    # kept when the game reloads
-var Level = load("res://scene_0%d.gd" % scene)
+const HUB := 0
+var Level = load("res://hub.gd" if scene == HUB else "res://scene_0%d.gd" % scene)
 const INK := Color(0.1, 0.1, 0.12)
 const RED := Color(0.85, 0.25, 0.3)
 const LOOK_AHEAD := 80.0
@@ -46,7 +47,8 @@ func _ready() -> void:
 	camera.position = player.position
 	camera.limit_left = 0
 	camera.limit_right = int(Level.END_X)
-	camera.limit_bottom = 800
+	player.kill_y = Level.get_script_constant_map().get("KILL_Y", 900.0)
+	camera.limit_bottom = int(player.kill_y - 100)
 	add_child(camera)
 	camera.make_current()
 
@@ -81,18 +83,20 @@ func reset_blots() -> void:
 	for c in Level.CHASERS:
 		blots.append({"pos": Vector2(c[0], c[1]), "home": Vector2(c[0], c[1]), "from": c[2], "to": c[3], "dir": -1.0, "alive": true, "spit": SPIT_EVERY})
 
-# Enter: next scene after the end. Keys 1 / 2: jump to a scene (for testing)
+# Enter: next scene after the end.
+# Keys 1 / 2 / H jump between levels, in development builds only
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.pressed or event.echo:
 		return
-	var next := 0
-	if event.physical_keycode == KEY_1:
-		next = 1
-	elif event.physical_keycode == KEY_3:
-		next = 3
-	elif event.physical_keycode == KEY_2 or (event.physical_keycode == KEY_ENTER and scene == 1 and player.position.x > Level.END_AT):
+	var next := -1
+	if event.physical_keycode == KEY_ENTER and scene == 1 and player.position.x > Level.END_AT:
 		next = 2
-	if next > 0:
+	elif OS.is_debug_build():
+		match event.physical_keycode:
+			KEY_1: next = 1
+			KEY_2: next = 2
+			KEY_H: next = HUB
+	if next >= 0:
 		scene = next
 		Engine.time_scale = 1.0
 		get_tree().reload_current_scene.call_deferred()
@@ -236,6 +240,8 @@ func _draw() -> void:
 		draw_line(Vector2(x + 250, 150), Vector2(x + 250, 250), Color(INK, 0.2), 2.0)
 		draw_circle(Vector2(x + 250, 265), 18, Color(INK, 0.12))
 		draw_rect(Rect2(x + 420, 440, 130, 10), Color(INK, 0.2))
+	for r in Level.get_script_constant_map().get("SKETCHES", []):
+		draw_rect(r, Color(INK, 0.3), false, 2.0)
 	for r in Level.PLATFORMS:
 		draw_rect(r, Color(INK, 0.08))
 		draw_rect(r, INK, false, 3.0)
