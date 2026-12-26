@@ -56,8 +56,27 @@ The catch: monsters can still hurt your body while you are away. The spirit cann
 The goal is a game of 4+ hours. Each way from the crossroads is a long mission, and all of them are needed to finish.
 
 - **The cellar:** a small hub with an old lamp and 6+ paths, each hiding one thing it needs
-- **Under the Table:** the first cellar path: giant chair legs, climbing on your own lines, a cup puzzle, a spider chase
+- **Under the Table:** the first cellar path, built around sound (see below)
 - puzzle rooms and secrets
 - eraser zones
 - first boss: a knight being redrawn mid-fight
 - character art, animation, color returning to the world, music
+
+## Level idea: Under the Table (not built yet)
+The vibe is an unfinished drawing. The author never appears: the heroine only finds out why he stopped.
+
+**Spiders**
+- react only to sound,
+- walk on walls and across gaps, leaving webs behind,
+- their webs work like your ink lines but last about a minute; your line cuts them.
+
+**Sound**
+- every noise shows a faint ring, like a small shockwave,
+- landing on loose pebbles in the floor makes noise, and they cannot be picked up,
+- charging the paint burst makes noise too.
+
+**Items**
+- loose things glow light beige,
+- small ones can be picked up and thrown, big ones pushed.
+
+**Goal:** lure spiders to open the way, then beat the spider boss (Hollow Knight style) on a floor full of pebbles to get one of the 6+ things the cellar needs.
