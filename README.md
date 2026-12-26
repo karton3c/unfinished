@@ -15,7 +15,8 @@ The spirit can only go so far from the body, so the line has a maximum length.
 The line:
 - is a platform you can stand and jump on (it fades after 4 seconds),
 - cuts enemies and ropes on the way back,
-- blocks ink shots.
+- blocks ink shots,
+- stops walking blots.
 
 The catch: monsters can still hurt your body while you are away. The spirit cannot be hurt by them. You get one return until you touch solid ground again.
 
@@ -23,7 +24,13 @@ The catch: monsters can still hurt your body while you are away. The spirit cann
 - **Walking blot:** patrols, and rushes to your body when you leave it.
 - **Chaser:** cannot be killed. It follows your body and shoots ink, so run.
 - **Rope gate:** cut the rope with your return path to open it.
+- **Paint door:** burst near the collected paint and a door draws itself.
 - **Checkpoints:** flags where you come back after dying or falling.
+
+## Structure
+- **Scene 01:** teaches movement and keyframes.
+- **Scene 02:** teaches the paint burst and ends with a paint door.
+- **Crossroads (hub):** four long ways. There is no going back to the intro. The cellar, the attic and one more way are placeholders for now.
 
 ## Controls
 | Key | Action |
@@ -31,9 +38,9 @@ The catch: monsters can still hurt your body while you are away. The spirit cann
 | A / D | move |
 | Space | jump (hold for higher) |
 | K | keyframe |
-| L (hold) | paint burst, unlocked near the end of Scene 01 |
+| L (hold) | paint burst, unlocked near the end of Scene 01. You move slowly and cannot jump while charging |
 | R | restart |
-| 1 / 2 | jump to Scene 01 / 02 (testing) |
+| 1 / 2 / 3 | jump to Scene 01 / Scene 02 / hub (development builds only) |
 
 ## Run
     flatpak run org.godotengine.Godot --path .
@@ -42,11 +49,15 @@ The catch: monsters can still hurt your body while you are away. The spirit cann
 
 ## Code
 - `player.gd`: movement, keyframe, ink line
-- `scene_01.gd`: layout of Scene 01
-- `main.gd`: camera, enemies, gates
+- `scene_01.gd`, `scene_02.gd`, `hub.gd`: level layouts
+- `main.gd`: camera, enemies, gates, level switching
 
 ## Planned
-- puzzle rooms and a bigger connected world
+The goal is a game of 4+ hours. Each way from the crossroads is a long mission, and all of them are needed to finish.
+
+- **The cellar:** a small hub with an old lamp and 6+ paths, each hiding one thing it needs
+- **Under the Table:** the first cellar path: giant chair legs, climbing on your own lines, a cup puzzle, a spider chase
+- puzzle rooms and secrets
 - eraser zones
 - first boss: a knight being redrawn mid-fight
 - character art, animation, color returning to the world, music
