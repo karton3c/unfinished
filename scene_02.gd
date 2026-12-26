@@ -1,7 +1,8 @@
 # Scene 02: The Living Room
 const TITLE := "SCENE 02\nThe Art Room"
 const END_X := 7000.0
-const END_AT := 6800.0
+const END_AT := 999999.0   # you leave through the paint door
+const PORTAL := {"paint": Vector2(6580, 600), "door": Vector2(6800, 600)}
 const START := Vector2(100, 560)
 const BURST_PICKUP := Vector2(0, 560)   # you already have the burst here
 const PLATFORMS := [
@@ -20,5 +21,5 @@ const NOTES := [
 	[Vector2(250, 450), "Red was her favourite. Hold L."],
 	[Vector2(1300, 430), "They always come in pairs when I'm tired."],
 	[Vector2(3100, 430), "It found you again. Push it away."],
-	[Vector2(6500, 200), "END OF SCENE 02"],
+	[Vector2(6450, 470), "It is safe here. The paint collects. (L)"],
 ]

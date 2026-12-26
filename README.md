@@ -1,6 +1,6 @@
 # Unfinished
 
-A 2D action platformer set inside an anime that nobody finished drawing, in a house made of sketches. Early prototype made with Godot 4.
+A 2D action platformer set inside an anime that nobody finished drawing. Early prototype made with Godot 4.
 
 ## The idea
 You are the heroine of an unfinished anime. Parts of the world are only sketches and it is slowly being erased. You want to know why the author stopped drawing.
@@ -40,7 +40,7 @@ The catch: monsters can still hurt your body while you are away. The spirit cann
 | K | keyframe |
 | L (hold) | paint burst, unlocked near the end of Scene 01. You move slowly and cannot jump while charging |
 | R | restart |
-| 1 / 2 / H | jump to Scene 01 / 02 / hub (development builds only) |
+| 1 / 2 / 3 | jump to Scene 01 / Scene 02 / hub (development builds only) |
 
 ## Run
     flatpak run org.godotengine.Godot --path .

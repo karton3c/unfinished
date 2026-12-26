@@ -23,6 +23,7 @@ const LINE_TIME := 4.0
 const HALF := Vector2(0, 24)
 const MAX_LINE := 350.0   # how far the spirit can go from the body
 const STEP_UP := 18.0
+const HANG_TIME := 0.5   # time at full length before the line snaps
 
 var spawn := Vector2.ZERO
 var kill_y := 900.0
@@ -31,6 +32,7 @@ var buffer := 0.0
 var marker = null
 var can_return := true
 var returning := false
+var hang := 0.0
 var line: StaticBody2D
 var line_a := Vector2.ZERO
 var line_b := Vector2.ZERO
@@ -82,6 +84,19 @@ func keyframe() -> void:
 		make_line(from + HALF, to + HALF)
 		returning = false
 		coyote = COYOTE
+
+# Too long at full length: back to the body, no line
+func snap_back() -> void:
+	var to: Vector2 = marker
+	marker = null
+	hang = 0.0
+	can_return = false
+	returning = true
+	velocity = Vector2.ZERO
+	var tween := create_tween()
+	tween.tween_property(self, "position", to, 0.12)
+	await tween.finished
+	returning = false
 
 # The return path becomes a one-way ink platform
 func make_line(a: Vector2, b: Vector2) -> void:
@@ -139,11 +154,21 @@ func _physics_process(delta: float) -> void:
 		velocity.y = JUMP
 		buffer = 0.0
 		coyote = 0.0
+	if marker == null:
+		hang = 0.0
+	elif position.distance_to(marker) >= MAX_LINE - 1.0:
+		velocity.y = minf(velocity.y, 0.0)   # no falling at full length
 	move_and_slide()
 	if marker != null and position.distance_to(marker) > MAX_LINE:
 		var out: Vector2 = (position - marker).normalized()
 		position = marker + out * MAX_LINE
 		velocity -= out * maxf(velocity.dot(out), 0.0)
+	# counts up over the whole trip, so stepping back and forth does not reset it
+	if marker != null and position.distance_to(marker) >= MAX_LINE - 1.0:
+		hang += delta
+		if hang >= HANG_TIME:
+			snap_back()
+			return
 	step_onto_line()
 	for i in get_slide_collision_count():
 		var c := get_slide_collision(i)
@@ -191,7 +216,7 @@ func _draw() -> void:
 		draw_body(Vector2.ZERO, ink)
 	else:
 		var far: float = position.distance_to(marker) / MAX_LINE
-		draw_line(marker - position, Vector2.ZERO, Color(0.85, 0.25, 0.3, far), 2.0)   # redder near the limit
+		draw_line(marker - position, Vector2.ZERO, Color(0.85, 0.25, 0.3, far), 2.0 if hang == 0.0 or fmod(hang, 0.12) < 0.06 else 6.0)   # redder near the limit
 		draw_body(marker - position, ink)
 		draw_body(Vector2.ZERO, Color(0.45, 0.45, 0.5, 0.45))
 

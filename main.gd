@@ -25,6 +25,8 @@ var shots: Array = []
 var gates: Array = []     # gate bodies, null once opened
 var look := 0.0
 var shake := 0.0
+var portal_open := false
+var portal_grow := 0.0   # 0..1, the door drawing itself
 var doors: Array = []   # paint door bodies, null once blown up
 
 func _ready() -> void:
@@ -40,7 +42,7 @@ func _ready() -> void:
 	add_child(player)
 	player.cut.connect(on_cut)
 	player.died.connect(reset_blots)
-	player.has_burst = scene > 1
+	player.has_burst = scene > 1 or scene == HUB
 	player.burst.connect(on_burst)
 	reset_blots()
 
@@ -84,7 +86,7 @@ func reset_blots() -> void:
 		blots.append({"pos": Vector2(c[0], c[1]), "home": Vector2(c[0], c[1]), "from": c[2], "to": c[3], "dir": -1.0, "alive": true, "spit": SPIT_EVERY})
 
 # Enter: next scene after the end.
-# Keys 1 / 2 / H jump between levels, in development builds only
+# Keys 1 / 2 / 3 (hub) jump between levels, in development builds only
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.pressed or event.echo:
 		return
@@ -95,7 +97,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		match event.physical_keycode:
 			KEY_1: next = 1
 			KEY_2: next = 2
-			KEY_H: next = HUB
+			KEY_3: next = HUB
 	if next >= 0:
 		scene = next
 		Engine.time_scale = 1.0
@@ -120,7 +122,19 @@ func _physics_process(delta: float) -> void:
 	if player.position.x > Level.END_AT:
 		title.text = "END OF SCENE 0%d\n%s" % [scene, "Press Enter to continue" if scene == 1 else "To be drawn..."]
 		title.modulate.a = 1.0
+	update_portal()
 	queue_redraw()
+
+# Walk into the finished door (in your body, not as a spirit)
+func update_portal() -> void:
+	if portal_grow < 1.0 or player.marker != null:
+		return
+	var door: Vector2 = Level.get_script_constant_map()["PORTAL"]["door"]
+	if absf(player.position.x - door.x) < 20 and absf(player.position.y - (door.y - 24)) < 30:
+		portal_grow = 0.0
+		scene = HUB
+		Engine.time_scale = 1.0
+		get_tree().reload_current_scene.call_deferred()
 
 func update_blots(delta: float) -> void:
 	for b in blots:
@@ -199,6 +213,10 @@ func on_cut(from: Vector2, to: Vector2) -> void:
 		Engine.time_scale = 1.0
 
 func on_burst(at: Vector2) -> void:
+	var portal = Level.get_script_constant_map().get("PORTAL")
+	if portal != null and not portal_open and at.distance_to(portal["paint"]) < 190:
+		portal_open = true
+		create_tween().tween_property(self, "portal_grow", 1.0, 1.0)
 	for b in blots:
 		if b.pos.distance_to(at) < 190:
 			if b.has("spit"):   # chasers only get pushed away
@@ -259,6 +277,18 @@ func _draw() -> void:
 			draw_rect(g.rect, INK, false, 4.0)
 	for n in Level.NOTES:
 		draw_string(ThemeDB.fallback_font, n[0], n[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(INK, 0.7))
+	var portal = Level.get_script_constant_map().get("PORTAL")
+	if portal != null:
+		if not portal_open:   # paint collecting on the floor
+			for i in 9:
+				draw_circle(portal["paint"] + Vector2((i - 4) * 14, -2), 10 - absi(i - 4), RED)
+		else:
+			var h := 90.0 * portal_grow
+			var r := Rect2(portal["door"] + Vector2(-28, -h), Vector2(56, h))
+			draw_rect(r, Color(RED, 0.5))
+			draw_rect(r, INK, false, 4.0)
+			if portal_grow >= 1.0:
+				draw_circle(portal["door"] + Vector2(16, -44), 4, INK)
 	for s in shots:
 		draw_circle(s.pos, 7, INK)
 	for b in blots:
