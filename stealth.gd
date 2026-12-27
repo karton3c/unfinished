@@ -13,6 +13,9 @@ var sewn := 0              # buttons already in the door (kept after death)
 var door: StaticBody2D
 var was_air := false
 var step_t := 0.0
+const PAPER := Color(0.96, 0.93, 0.84)
+const CELLAR := Color(0.36, 0.34, 0.33)
+var dark := 0.0   # 0 upstairs, 1 in the cellar
 var tangled := 0   # Space presses left
 
 func setup(l, p: CharacterBody2D) -> void:
@@ -21,7 +24,7 @@ func setup(l, p: CharacterBody2D) -> void:
 	player.died.connect(reset)
 	player.burst.connect(on_burst)
 	door = StaticBody2D.new()
-	door.position = Vector2(level.DOOR_X, 200)
+	door.position = Vector2(level.DOOR_X, level.FLOOR - 400)
 	var shape := RectangleShape2D.new()
 	shape.size = Vector2(40, 800)
 	var col := CollisionShape2D.new()
@@ -45,7 +48,7 @@ func noise(at: Vector2, radius: float, own := true) -> void:
 	for s in spiders:
 		if s.pos.distance_to(at) < radius and s.wait <= 0.0:
 			s.hunt = own
-			s.target = clampf(at.x, 40.0, level.END_X - 40.0)
+			s.target = clampf(at.x, level.MIN_X + 40.0, level.END_X - 40.0)
 			if s.state != "run":
 				s.state = "listen"
 				s.wait = 0.8
@@ -81,7 +84,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				if sewn >= 3:
 					door.queue_free()
 			else:
-				buttons.append({"pos": player.position, "vel": Vector2(player.facing * 1200.0, -420.0)})
+				buttons.append({"pos": player.position, "vel": Vector2(player.facing * 1600.0, -420.0)})
 		else:
 			for item in buttons:
 				if player.position.distance_to(item.pos) < 55:
@@ -91,8 +94,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 # The return path of your ink line tears the web
 func cut(from: Vector2, to: Vector2) -> void:
-	var a := Vector2(level.GAP[0], 604)
-	var b := Vector2(level.GAP[1], 604)
+	var a := Vector2(level.GAP[0], (level.FLOOR +4))
+	var b := Vector2(level.GAP[1], (level.FLOOR +4))
 	for off in [Vector2.ZERO, Vector2(0, 24)]:
 		if is_instance_valid(web) and Geometry2D.segment_intersects_segment(from + off, to + off, a, b) != null:
 			web.queue_free()
@@ -101,7 +104,7 @@ func make_web() -> void:
 	if is_instance_valid(web):
 		web.queue_free()
 	web = StaticBody2D.new()
-	web.position = Vector2((level.GAP[0] + level.GAP[1]) / 2, 604)
+	web.position = Vector2((level.GAP[0] + level.GAP[1]) / 2, (level.FLOOR +4))
 	var shape := RectangleShape2D.new()
 	shape.size = Vector2(level.GAP[1] - level.GAP[0] + 20, 8)
 	var col := CollisionShape2D.new()
@@ -112,7 +115,13 @@ func make_web() -> void:
 	add_child(web)
 	web.create_tween().tween_callback(web.queue_free).set_delay(60.0)
 
+func _exit_tree() -> void:
+	RenderingServer.set_default_clear_color(PAPER)
+
 func _physics_process(delta: float) -> void:
+	var down: bool = player.position.y > 760.0 and player.position.x < 1900.0
+	dark = move_toward(dark, 1.0 if down else 0.0, delta * 1.5)
+	RenderingServer.set_default_clear_color(PAPER.lerp(CELLAR, dark))
 	for s in spiders:
 		s.wait -= delta
 		if s.state == "listen" and s.wait <= 0.0:
@@ -145,19 +154,19 @@ func _physics_process(delta: float) -> void:
 		step_t = 0.3
 
 	for item in buttons:
-		if item.vel == Vector2.ZERO and item.pos.y >= 589 and item.pos.y <= 600:
+		if item.vel == Vector2.ZERO and item.pos.y >= (level.FLOOR -11) and item.pos.y <= level.FLOOR:
 			continue
 		item.vel.y += 1400.0 * delta
 		var old: Vector2 = item.pos
 		item.pos += item.vel * delta
-		var left: float = level.DOOR_X + 30 if is_instance_valid(door) else 20.0
+		var left: float = level.DOOR_X + 30 if is_instance_valid(door) else level.MIN_X + 20.0
 		item.pos.x = clampf(item.pos.x, left, level.END_X - 20.0)
 		var over_gap: bool = item.pos.x > level.GAP[0] and item.pos.x < level.GAP[1]
-		if old.y <= 590 and item.pos.y >= 590 and (not over_gap or is_instance_valid(web)):
-			item.pos.y = 590
+		if old.y <= (level.FLOOR -10) and item.pos.y >= (level.FLOOR -10) and (not over_gap or is_instance_valid(web)):
+			item.pos.y = (level.FLOOR -10)
 			item.vel = Vector2.ZERO
-			noise(item.pos, 900.0, false)
-		elif item.pos.y > 900:
+			noise(item.pos, 1400.0, false)
+		elif item.pos.y > level.FLOOR + 300:
 			item.pos = level.BUTTON
 			item.vel = Vector2.ZERO
 
@@ -169,20 +178,20 @@ func _physics_process(delta: float) -> void:
 
 func _draw() -> void:
 	for r in rings:
-		draw_arc(r.pos, r.r, 0, TAU, 64, Color(INK, 0.22 * (1.0 - r.r / r.max)), 2.0)
+		draw_arc(r.pos, r.r, 0, TAU, 64, Color(PAPER, 0.35 * dark * (1.0 - r.r / r.max)), 2.0)
 	for p in level.PEBBLES:
 		for i in int((p[1] - p[0]) / 14):
-			draw_circle(Vector2(p[0] + 7 + i * 14, 599 - i % 3), 4 + i % 2 * 2, Color(INK, 0.55))
+			draw_circle(Vector2(p[0] + 7 + i * 14, (level.FLOOR -1) - i % 3), 4 + i % 2 * 2, Color(INK, 0.55))
 	if is_instance_valid(web):
-		draw_line(Vector2(level.GAP[0], 601), Vector2(level.GAP[1], 601), Color(INK, 0.45), 2.0)
+		draw_line(Vector2(level.GAP[0], (level.FLOOR +1)), Vector2(level.GAP[1], (level.FLOOR +1)), Color(INK, 0.45), 2.0)
 	for s in spiders:
 		if s.state == "run" and s.pos.x < level.GAP[1] and s.from > level.GAP[0]:
-			draw_line(Vector2(minf(s.from, level.GAP[1]), 601), Vector2(maxf(s.pos.x, level.GAP[0]), 601), Color(INK, 0.45), 2.0)
+			draw_line(Vector2(minf(s.from, level.GAP[1]), (level.FLOOR +1)), Vector2(maxf(s.pos.x, level.GAP[0]), (level.FLOOR +1)), Color(INK, 0.45), 2.0)
 		var lift := 8.0 if s.state == "listen" else 0.0
 		for i in 8:
 			var side := -1.0 if i < 4 else 1.0
 			var knee: Vector2 = s.pos + Vector2(side * (16 + i % 4 * 6), -14 - lift + i % 4 * 4)
-			draw_polyline(PackedVector2Array([s.pos, knee, Vector2(knee.x + side * 6, 600 - lift * (i % 2))]), INK, 2.0)
+			draw_polyline(PackedVector2Array([s.pos, knee, Vector2(knee.x + side * 6, level.FLOOR - lift * (i % 2))]), INK, 2.0)
 		for i in 12:
 			draw_circle(s.pos + Vector2.from_angle(i * 2.4) * (i % 4 * 2), 11, INK)
 	var shown: Array = buttons.map(func(item): return item.pos)
@@ -196,10 +205,10 @@ func _draw() -> void:
 	draw_rect(Rect2(level.KIT + Vector2(-30, -22), Vector2(60, 32)), INK, false, 3.0)
 	draw_line(level.KIT + Vector2(-10, -22), level.KIT + Vector2(14, -60), INK, 2.0)
 	if is_instance_valid(door):
-		draw_rect(Rect2(level.DOOR_X - 20, -200, 40, 800), Color(INK, 0.15))
-		draw_rect(Rect2(level.DOOR_X - 20, -200, 40, 800), INK, false, 3.0)
+		draw_rect(Rect2(level.DOOR_X - 20, level.FLOOR - 800, 40, 800), Color(INK, 0.15))
+		draw_rect(Rect2(level.DOOR_X - 20, level.FLOOR - 800, 40, 800), INK, false, 3.0)
 		for i in 3:
-			var hole := Vector2(level.DOOR_X, 450 + i * 45)
+			var hole := Vector2(level.DOOR_X, level.FLOOR - 150 + i * 45)
 			draw_circle(hole, 10, Color(0.93, 0.84, 0.62) if i < sewn else Color(INK, 0.25))
 	if tangled > 0:
 		for i in 5:

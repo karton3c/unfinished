@@ -41,7 +41,7 @@ The catch: monsters can still hurt your body while you are away. The spirit cann
 | L (hold) | paint burst, unlocked near the end of Scene 01. You move slowly and cannot jump while charging |
 | R | restart |
 | E | take / throw (Under the Table) |
-| 1 / 2 / 3 / 4 | jump to Scene 01 / Scene 02 / hub / Under the Table (development builds only) |
+| 1 / 2 / 3 / 4 | jump to Scene 01 / Scene 02 / hub / Under the Table in the hub (development builds only) |
 
 ## Run
     flatpak run org.godotengine.Godot --path .
@@ -50,7 +50,7 @@ The catch: monsters can still hurt your body while you are away. The spirit cann
 
 ## Code
 - `player.gd`: movement, keyframe, ink line
-- `scene_01.gd`, `scene_02.gd`, `hub.gd`: level layouts
+- `scene_01.gd`, `scene_02.gd`, `hub.gd`, `stealth.gd`: level layouts
 - `main.gd`: camera, enemies, gates, level switching
 
 ## Planned

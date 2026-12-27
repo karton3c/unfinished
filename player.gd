@@ -23,6 +23,7 @@ const LINE_TIME := 4.0
 const HALF := Vector2(0, 24)
 const MAX_LINE := 350.0   # how far the spirit can go from the body
 const STEP_UP := 18.0
+const SLIDE_SPEED := 420.0
 const HANG_TIME := 0.5   # time at full length before the line snaps
 
 var spawn := Vector2.ZERO
@@ -184,6 +185,20 @@ func step_onto_line() -> void:
 		return
 	var dx := line_b.x - line_a.x
 	var dy := line_b.y - line_a.y
+	# too steep to stand on (over about 48 degrees): slide down it
+	if absf(dy) > absf(dx) * 1.1 and absf(dx) > 10.0:
+		var along := Vector2(dx, dy).normalized()
+		var n := along.orthogonal()
+		if n.y > 0:
+			n = -n   # the upper side of the line
+		var rel := position - (line_a + Vector2(0, 5))
+		var gap := rel.dot(n)
+		var touch := 14.0 * absf(n.x) + HALF.y * absf(n.y) + 4.0   # body edge on the line, not inside it
+		var run := rel.dot(along)   # distance down the line, the body may stick out above its top
+		if run >= -HALF.y - 10.0 and run <= Vector2(dx, dy).length() and gap > -8.0 and gap <= touch + 6.0:
+			position += n * (touch - gap)
+			velocity = along * signf(dy) * SLIDE_SPEED
+		return
 	if absf(dy) > absf(dx) * 1.4:
 		return
 	if position.x < minf(line_a.x, line_b.x) - 22 or position.x > maxf(line_a.x, line_b.x) + 22:

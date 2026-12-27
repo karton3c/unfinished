@@ -4,8 +4,8 @@ extends Node2D
 const Player := preload("res://player.gd")
 static var scene := 1    # kept when the game reloads
 const HUB := 0
-const UNDER_TABLE := 4
-var Level = load({HUB: "res://hub.gd", UNDER_TABLE: "res://under_table.gd"}.get(scene, "res://scene_0%d.gd" % scene))
+static var to_table := false   # key 4: start next to the spiders
+var Level = load("res://hub.gd" if scene == HUB else "res://scene_0%d.gd" % scene)
 const INK := Color(0.1, 0.1, 0.12)
 const RED := Color(0.85, 0.25, 0.3)
 const LOOK_AHEAD := 80.0
@@ -39,7 +39,10 @@ func _ready() -> void:
 		doors.append(add_block(d))
 	player = Player.new()
 	player.spawn = Level.START
-	player.position = Level.START
+	if to_table:
+		to_table = false
+		player.spawn = Vector2(-150, 1060)
+	player.position = player.spawn
 	add_child(player)
 	player.cut.connect(on_cut)
 	player.died.connect(reset_blots)
@@ -53,7 +56,7 @@ func _ready() -> void:
 		player.cut.connect(stealth.cut)
 
 	camera.position = player.position
-	camera.limit_left = 0
+	camera.limit_left = int(Level.get_script_constant_map().get("MIN_X", 0.0))
 	camera.limit_right = int(Level.END_X)
 	player.kill_y = Level.get_script_constant_map().get("KILL_Y", 900.0)
 	camera.limit_bottom = int(player.kill_y - 100)
@@ -104,7 +107,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			KEY_1: next = 1
 			KEY_2: next = 2
 			KEY_3: next = HUB
-			KEY_4: next = UNDER_TABLE
+			KEY_4:
+				next = HUB
+				to_table = true
 	if next >= 0:
 		scene = next
 		Engine.time_scale = 1.0
