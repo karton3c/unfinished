@@ -40,7 +40,8 @@ The catch: monsters can still hurt your body while you are away. The spirit cann
 | K | keyframe |
 | L (hold) | paint burst, unlocked near the end of Scene 01. You move slowly and cannot jump while charging |
 | R | restart |
-| 1 / 2 / 3 | jump to Scene 01 / Scene 02 / hub (development builds only) |
+| E | take / throw (Under the Table) |
+| 1 / 2 / 3 / 4 | jump to Scene 01 / Scene 02 / hub / Under the Table (development builds only) |
 
 ## Run
     flatpak run org.godotengine.Godot --path .
@@ -62,7 +63,7 @@ The goal is a game of 4+ hours. Each way from the crossroads is a long mission, 
 - first boss: a knight being redrawn mid-fight
 - character art, animation, color returning to the world, music
 
-## Level idea: Under the Table (not built yet)
+## Level idea: Under the Table (first room playable, key 4)
 The vibe is an unfinished drawing. The author never appears: the heroine only finds out why he stopped.
 
 **Spiders**

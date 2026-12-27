@@ -4,7 +4,8 @@ extends Node2D
 const Player := preload("res://player.gd")
 static var scene := 1    # kept when the game reloads
 const HUB := 0
-var Level = load("res://hub.gd" if scene == HUB else "res://scene_0%d.gd" % scene)
+const UNDER_TABLE := 4
+var Level = load({HUB: "res://hub.gd", UNDER_TABLE: "res://under_table.gd"}.get(scene, "res://scene_0%d.gd" % scene))
 const INK := Color(0.1, 0.1, 0.12)
 const RED := Color(0.85, 0.25, 0.3)
 const LOOK_AHEAD := 80.0
@@ -45,6 +46,11 @@ func _ready() -> void:
 	player.has_burst = scene > 1 or scene == HUB
 	player.burst.connect(on_burst)
 	reset_blots()
+	if Level.get_script_constant_map().has("SPIDERS"):
+		var stealth = load("res://stealth.gd").new()
+		add_child(stealth)
+		stealth.setup(Level, player)
+		player.cut.connect(stealth.cut)
 
 	camera.position = player.position
 	camera.limit_left = 0
@@ -98,6 +104,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			KEY_1: next = 1
 			KEY_2: next = 2
 			KEY_3: next = HUB
+			KEY_4: next = UNDER_TABLE
 	if next >= 0:
 		scene = next
 		Engine.time_scale = 1.0
