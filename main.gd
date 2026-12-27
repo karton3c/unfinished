@@ -2,10 +2,8 @@ extends Node2D
 # Level building, camera, enemies and gates.
 
 const Player := preload("res://player.gd")
-static var scene := 1    # kept when the game reloads
-const HUB := 0
-static var to_table := false   # key 4: start next to the spiders
-var Level = load("res://hub.gd" if scene == HUB else "res://scene_0%d.gd" % scene)
+static var jump_to := Vector2.ZERO   # test keys 1-4
+var Level = load("res://world.gd")
 const INK := Color(0.1, 0.1, 0.12)
 const RED := Color(0.85, 0.25, 0.3)
 const LOOK_AHEAD := 80.0
@@ -26,8 +24,6 @@ var shots: Array = []
 var gates: Array = []     # gate bodies, null once opened
 var look := 0.0
 var shake := 0.0
-var portal_open := false
-var portal_grow := 0.0   # 0..1, the door drawing itself
 var doors: Array = []   # paint door bodies, null once blown up
 
 func _ready() -> void:
@@ -39,14 +35,14 @@ func _ready() -> void:
 		doors.append(add_block(d))
 	player = Player.new()
 	player.spawn = Level.START
-	if to_table:
-		to_table = false
-		player.spawn = Vector2(-150, 1060)
+	if jump_to != Vector2.ZERO:
+		player.spawn = jump_to
+		jump_to = Vector2.ZERO
 	player.position = player.spawn
 	add_child(player)
 	player.cut.connect(on_cut)
 	player.died.connect(reset_blots)
-	player.has_burst = scene > 1 or scene == HUB
+	player.has_burst = player.spawn.x > Level.BURST_PICKUP.x
 	player.burst.connect(on_burst)
 	reset_blots()
 	if Level.get_script_constant_map().has("SPIDERS"):
@@ -94,24 +90,13 @@ func reset_blots() -> void:
 	for c in Level.CHASERS:
 		blots.append({"pos": Vector2(c[0], c[1]), "home": Vector2(c[0], c[1]), "from": c[2], "to": c[3], "dir": -1.0, "alive": true, "spit": SPIT_EVERY})
 
-# Enter: next scene after the end.
-# Keys 1 / 2 / 3 (hub) jump between levels, in development builds only
+# Test keys, development builds only: 1 start, 2 art room, 3 save point, 4 under the table
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not event.pressed or event.echo:
+	if not event.pressed or event.echo or not OS.is_debug_build():
 		return
-	var next := -1
-	if event.physical_keycode == KEY_ENTER and scene == 1 and player.position.x > Level.END_AT:
-		next = 2
-	elif OS.is_debug_build():
-		match event.physical_keycode:
-			KEY_1: next = 1
-			KEY_2: next = 2
-			KEY_3: next = HUB
-			KEY_4:
-				next = HUB
-				to_table = true
-	if next >= 0:
-		scene = next
+	var spots := {KEY_1: Level.START, KEY_2: Vector2(-4700, 160), KEY_3: Vector2(2900, 560), KEY_4: Vector2(-150, 1060)}
+	if spots.has(event.physical_keycode):
+		jump_to = spots[event.physical_keycode]
 		Engine.time_scale = 1.0
 		get_tree().reload_current_scene.call_deferred()
 
@@ -131,22 +116,10 @@ func _physics_process(delta: float) -> void:
 	if not player.has_burst and player.position.x > Level.BURST_PICKUP.x - 20:
 		player.has_burst = true
 		label.text = "New: hold L to burst with paint"
-	if player.position.x > Level.END_AT:
-		title.text = "END OF SCENE 0%d\n%s" % [scene, "Press Enter to continue" if scene == 1 else "To be drawn..."]
-		title.modulate.a = 1.0
-	update_portal()
+	# pits upstairs kill, even though the cellar is somewhere below
+	if player.position.x < 1900.0 and player.position.y > 520.0 and player.position.y < 700.0:
+		player.die()
 	queue_redraw()
-
-# Walk into the finished door (in your body, not as a spirit)
-func update_portal() -> void:
-	if portal_grow < 1.0 or player.marker != null:
-		return
-	var door: Vector2 = Level.get_script_constant_map()["PORTAL"]["door"]
-	if absf(player.position.x - door.x) < 20 and absf(player.position.y - (door.y - 24)) < 30:
-		portal_grow = 0.0
-		scene = HUB
-		Engine.time_scale = 1.0
-		get_tree().reload_current_scene.call_deferred()
 
 func update_blots(delta: float) -> void:
 	for b in blots:
@@ -154,7 +127,7 @@ func update_blots(delta: float) -> void:
 			continue
 		if b.has("spit"):
 			var target := body_position()
-			var awake: bool = target.x > b.from and target.x < b.to
+			var awake: bool = target.y < 520.0 and target.x > b.from and target.x < b.to
 			b.pos = b.pos.move_toward(target if awake else b.home, CHASE_SPEED * delta)
 			b.dir = signf(target.x - b.pos.x)
 			b.spit = b.spit - delta if awake else SPIT_EVERY
@@ -225,10 +198,6 @@ func on_cut(from: Vector2, to: Vector2) -> void:
 		Engine.time_scale = 1.0
 
 func on_burst(at: Vector2) -> void:
-	var portal = Level.get_script_constant_map().get("PORTAL")
-	if portal != null and not portal_open and at.distance_to(portal["paint"]) < 190:
-		portal_open = true
-		create_tween().tween_property(self, "portal_grow", 1.0, 1.0)
 	for b in blots:
 		if b.pos.distance_to(at) < 190:
 			if b.has("spit"):   # chasers only get pushed away
@@ -252,7 +221,8 @@ func _draw() -> void:
 				draw_circle(door.get_center() + Vector2.from_angle(i * 2.4) * (20 + i * 9), 18 - i, Color(RED, 0.6))
 	if not player.has_burst:
 		draw_circle(Level.BURST_PICKUP, 16, RED)
-	if scene == 1:
+	if true:
+		draw_set_transform(Vector2(-16800, -400))
 		# her bedroom in color: wall, window, bed, desk
 		draw_rect(Rect2(0, 200, 800, 400), Color(0.72, 0.66, 0.85, 0.5))
 		draw_rect(Rect2(260, 260, 180, 140), Color(0.6, 0.8, 0.95))
@@ -263,13 +233,16 @@ func _draw() -> void:
 		draw_rect(Rect2(600, 520, 150, 12), Color(0.6, 0.4, 0.25))
 		draw_line(Vector2(610, 530), Vector2(610, 600), INK, 4.0)
 		draw_line(Vector2(740, 530), Vector2(740, 600), INK, 4.0)
+		draw_set_transform(Vector2.ZERO)
 	# sketched furniture: picture frames, lamps and shelves
-	for i in int(Level.END_X / 800):
-		var x := 1100.0 + i * 800.0
+	for i in int((-4000.0 - Level.MIN_X) / 800):
+		var x: float = Level.MIN_X + 1100.0 + i * 800.0
+		draw_set_transform(Vector2(0, -400))
 		draw_rect(Rect2(x, 300, 80, 100), Color(INK, 0.2), false, 2.0)
 		draw_line(Vector2(x + 250, 150), Vector2(x + 250, 250), Color(INK, 0.2), 2.0)
 		draw_circle(Vector2(x + 250, 265), 18, Color(INK, 0.12))
 		draw_rect(Rect2(x + 420, 440, 130, 10), Color(INK, 0.2))
+	draw_set_transform(Vector2.ZERO)
 	for r in Level.get_script_constant_map().get("SKETCHES", []):
 		draw_rect(r, Color(INK, 0.3), false, 2.0)
 	for r in Level.PLATFORMS:
@@ -289,18 +262,6 @@ func _draw() -> void:
 			draw_rect(g.rect, INK, false, 4.0)
 	for n in Level.NOTES:
 		draw_string(ThemeDB.fallback_font, n[0], n[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(INK, 0.7))
-	var portal = Level.get_script_constant_map().get("PORTAL")
-	if portal != null:
-		if not portal_open:   # paint collecting on the floor
-			for i in 9:
-				draw_circle(portal["paint"] + Vector2((i - 4) * 14, -2), 10 - absi(i - 4), RED)
-		else:
-			var h := 90.0 * portal_grow
-			var r := Rect2(portal["door"] + Vector2(-28, -h), Vector2(56, h))
-			draw_rect(r, Color(RED, 0.5))
-			draw_rect(r, INK, false, 4.0)
-			if portal_grow >= 1.0:
-				draw_circle(portal["door"] + Vector2(16, -44), 4, INK)
 	for s in shots:
 		draw_circle(s.pos, 7, INK)
 	for b in blots:

@@ -24,9 +24,9 @@ func setup(l, p: CharacterBody2D) -> void:
 	player.died.connect(reset)
 	player.burst.connect(on_burst)
 	door = StaticBody2D.new()
-	door.position = Vector2(level.DOOR_X, level.FLOOR - 400)
+	door.position = Vector2(level.DOOR_X, level.FLOOR - 275)
 	var shape := RectangleShape2D.new()
-	shape.size = Vector2(40, 800)
+	shape.size = Vector2(40, 550)
 	var col := CollisionShape2D.new()
 	col.shape = shape
 	door.add_child(col)
@@ -48,7 +48,7 @@ func noise(at: Vector2, radius: float, own := true) -> void:
 	for s in spiders:
 		if s.pos.distance_to(at) < radius and s.wait <= 0.0:
 			s.hunt = own
-			s.target = clampf(at.x, level.MIN_X + 40.0, level.END_X - 40.0)
+			s.target = clampf(at.x, level.UT_MIN_X + 40.0, level.END_X - 40.0)
 			if s.state != "run":
 				s.state = "listen"
 				s.wait = 0.8
@@ -159,7 +159,7 @@ func _physics_process(delta: float) -> void:
 		item.vel.y += 1400.0 * delta
 		var old: Vector2 = item.pos
 		item.pos += item.vel * delta
-		var left: float = level.DOOR_X + 30 if is_instance_valid(door) else level.MIN_X + 20.0
+		var left: float = level.DOOR_X + 30 if is_instance_valid(door) else level.UT_MIN_X + 20.0
 		item.pos.x = clampf(item.pos.x, left, level.END_X - 20.0)
 		var over_gap: bool = item.pos.x > level.GAP[0] and item.pos.x < level.GAP[1]
 		if old.y <= (level.FLOOR -10) and item.pos.y >= (level.FLOOR -10) and (not over_gap or is_instance_valid(web)):
@@ -205,8 +205,8 @@ func _draw() -> void:
 	draw_rect(Rect2(level.KIT + Vector2(-30, -22), Vector2(60, 32)), INK, false, 3.0)
 	draw_line(level.KIT + Vector2(-10, -22), level.KIT + Vector2(14, -60), INK, 2.0)
 	if is_instance_valid(door):
-		draw_rect(Rect2(level.DOOR_X - 20, level.FLOOR - 800, 40, 800), Color(INK, 0.15))
-		draw_rect(Rect2(level.DOOR_X - 20, level.FLOOR - 800, 40, 800), INK, false, 3.0)
+		draw_rect(Rect2(level.DOOR_X - 20, level.FLOOR - 550, 40, 550), Color(INK, 0.15))
+		draw_rect(Rect2(level.DOOR_X - 20, level.FLOOR - 550, 40, 550), INK, false, 3.0)
 		for i in 3:
 			var hole := Vector2(level.DOOR_X, level.FLOOR - 150 + i * 45)
 			draw_circle(hole, 10, Color(0.93, 0.84, 0.62) if i < sewn else Color(INK, 0.25))
