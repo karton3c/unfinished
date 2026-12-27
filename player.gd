@@ -24,6 +24,7 @@ const HALF := Vector2(0, 24)
 const MAX_LINE := 350.0   # how far the spirit can go from the body
 const STEP_UP := 18.0
 const SLIDE_SPEED := 420.0
+const WALL_SLOPE := 3.73   # tan(75 deg): steeper lines are solid walls from both sides
 const HANG_TIME := 0.5   # time at full length before the line snaps
 
 var spawn := Vector2.ZERO
@@ -34,6 +35,7 @@ var marker = null
 var can_return := true
 var returning := false
 var hang := 0.0
+var climbing := false   # being lifted onto a line: the floor must not pull you back
 var line: StaticBody2D
 var line_a := Vector2.ZERO
 var line_b := Vector2.ZERO
@@ -118,7 +120,13 @@ func make_line(a: Vector2, b: Vector2) -> void:
 	shape.size = Vector2(a.distance_to(b), 8)
 	var col := CollisionShape2D.new()
 	col.shape = shape
-	col.one_way_collision = true
+	var wall := absf(b.y - a.y) >= absf(b.x - a.x) * WALL_SLOPE
+	if OS.is_debug_build():
+		print("LINE ", a.round(), " -> ", b.round(), " angle ", roundi(rad_to_deg(atan2(absf(b.y - a.y), absf(b.x - a.x)))))
+	col.one_way_collision = not wall
+	# a wall drawn upwards from your body: step aside so you are not inside it
+	if wall and a.y < b.y and absf(position.x - b.x) < 19.0:
+		position.x = b.x - (signf(a.x - b.x) if a.x != b.x else facing) * 19.0
 	line.add_child(col)
 	var ink := Line2D.new()
 	ink.points = PackedVector2Array([Vector2(-shape.size.x / 2, 0), Vector2(shape.size.x / 2, 0)])
@@ -159,6 +167,8 @@ func _physics_process(delta: float) -> void:
 		hang = 0.0
 	elif position.distance_to(marker) >= MAX_LINE - 1.0:
 		velocity.y = minf(velocity.y, 0.0)   # no falling at full length
+	floor_snap_length = 0.0 if climbing else 18.0   # stay glued to a line when walking down it
+	floor_max_angle = deg_to_rad(50.0)   # steeper than this slides
 	move_and_slide()
 	if marker != null and position.distance_to(marker) > MAX_LINE:
 		var out: Vector2 = (position - marker).normalized()
@@ -181,12 +191,17 @@ func _physics_process(delta: float) -> void:
 
 # Lift the player if the feet are just below the line
 func step_onto_line() -> void:
+	climbing = false
 	if not is_instance_valid(line) or velocity.y < 0:
 		return
 	var dx := line_b.x - line_a.x
 	var dy := line_b.y - line_a.y
+	if absf(dy) >= absf(dx) * WALL_SLOPE:
+		return
 	# too steep to stand on (over about 48 degrees): slide down it
 	if absf(dy) > absf(dx) * 1.1 and absf(dx) > 10.0:
+		if is_on_floor() and position.y + HALF.y > maxf(line_a.y, line_b.y) - 16.0:
+			return   # standing on the ground at the foot of the line
 		var along := Vector2(dx, dy).normalized()
 		var n := along.orthogonal()
 		if n.y > 0:
@@ -195,21 +210,25 @@ func step_onto_line() -> void:
 		var gap := rel.dot(n)
 		var touch := 14.0 * absf(n.x) + HALF.y * absf(n.y) + 4.0   # body edge on the line, not inside it
 		var run := rel.dot(along)   # distance down the line, the body may stick out above its top
-		if run >= -HALF.y - 10.0 and run <= Vector2(dx, dy).length() and gap > -8.0 and gap <= touch + 6.0:
+		if run >= -HALF.y - 10.0 and run <= Vector2(dx, dy).length() and gap > 2.0 and gap <= touch + 6.0:
 			position += n * (touch - gap)
 			velocity = along * signf(dy) * SLIDE_SPEED
 		return
 	if absf(dy) > absf(dx) * 1.4:
 		return
-	if position.x < minf(line_a.x, line_b.x) - 22 or position.x > maxf(line_a.x, line_b.x) + 22:
+	if position.x < minf(line_a.x, line_b.x) - 14 or position.x > maxf(line_a.x, line_b.x) + 14:
 		return
-	var t := clampf((position.x - line_a.x) / dx, 0.0, 1.0)
+	# the box touches a slope with its uphill corner, never above the top end of the line
+	var t := clampf((position.x - 14.0 * signf(dy / dx) - line_a.x) / dx, 0.0, 1.0)
 	var surface := lerpf(line_a.y, line_b.y, t) + 5.0 - 4.0 * Vector2(dx, dy).length() / absf(dx)
 
-	surface -= minf(14.0 * absf(dy / dx), 14.0)
 	var depth := position.y + HALF.y - surface
+	# walking down or past the low end never lifts you; going up lifts smoothly, not in one jump
+	if absf(dy) > 1.0 and velocity.x * signf(-dy / dx) <= 0.0 and is_on_floor():
+		return
 	if depth > 0 and depth <= STEP_UP:
-		position.y -= depth + 0.5
+		position.y -= minf(depth + 0.5, 6.0)
+		climbing = true
 		velocity.y = 0.0
 		coyote = COYOTE
 
