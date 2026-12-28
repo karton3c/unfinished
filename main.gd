@@ -94,7 +94,7 @@ func reset_blots() -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.pressed or event.echo or not OS.is_debug_build():
 		return
-	var spots := {KEY_1: Level.START, KEY_2: Vector2(-4700, 160), KEY_3: Vector2(2900, 560), KEY_4: Vector2(-150, 1060)}
+	var spots := {KEY_1: Level.START, KEY_2: Vector2(-4700, -3840), KEY_3: Vector2(2320, 560), KEY_4: Vector2(-150, 1060)}
 	if spots.has(event.physical_keycode):
 		jump_to = spots[event.physical_keycode]
 		Engine.time_scale = 1.0
@@ -117,7 +117,7 @@ func _physics_process(delta: float) -> void:
 		player.has_burst = true
 		label.text = "New: hold L to burst with paint"
 	# pits upstairs kill, even though the cellar is somewhere below
-	if player.position.x < 1900.0 and player.position.y > 520.0 and player.position.y < 700.0:
+	if player.position.x < 1900.0 and player.position.y > -3480.0 and player.position.y < -3200.0:
 		player.die()
 	queue_redraw()
 
@@ -127,7 +127,7 @@ func update_blots(delta: float) -> void:
 			continue
 		if b.has("spit"):
 			var target := body_position()
-			var awake: bool = target.y < 520.0 and target.x > b.from and target.x < b.to
+			var awake: bool = target.y < -3480.0 and target.x > b.from and target.x < b.to
 			b.pos = b.pos.move_toward(target if awake else b.home, CHASE_SPEED * delta)
 			b.dir = signf(target.x - b.pos.x)
 			b.spit = b.spit - delta if awake else SPIT_EVERY
@@ -222,7 +222,7 @@ func _draw() -> void:
 	if not player.has_burst:
 		draw_circle(Level.BURST_PICKUP, 16, RED)
 	if true:
-		draw_set_transform(Vector2(-16800, -400))
+		draw_set_transform(Vector2(-16800, -4400))
 		# her bedroom in color: wall, window, bed, desk
 		draw_rect(Rect2(0, 200, 800, 400), Color(0.72, 0.66, 0.85, 0.5))
 		draw_rect(Rect2(260, 260, 180, 140), Color(0.6, 0.8, 0.95))
@@ -237,7 +237,7 @@ func _draw() -> void:
 	# sketched furniture: picture frames, lamps and shelves
 	for i in int((-4000.0 - Level.MIN_X) / 800):
 		var x: float = Level.MIN_X + 1100.0 + i * 800.0
-		draw_set_transform(Vector2(0, -400))
+		draw_set_transform(Vector2(0, -4400))
 		draw_rect(Rect2(x, 300, 80, 100), Color(INK, 0.2), false, 2.0)
 		draw_line(Vector2(x + 250, 150), Vector2(x + 250, 250), Color(INK, 0.2), 2.0)
 		draw_circle(Vector2(x + 250, 265), 18, Color(INK, 0.12))

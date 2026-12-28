@@ -169,6 +169,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y = minf(velocity.y, 0.0)   # no falling at full length
 	floor_snap_length = 0.0 if climbing else 18.0   # stay glued to a line when walking down it
 	floor_max_angle = deg_to_rad(50.0)   # steeper than this slides
+	velocity.y = minf(velocity.y, 1000.0)   # fall speed limit, so the long drop takes a while
 	move_and_slide()
 	if marker != null and position.distance_to(marker) > MAX_LINE:
 		var out: Vector2 = (position - marker).normalized()
